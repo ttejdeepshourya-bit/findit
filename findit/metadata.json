@@ -1,0 +1,6 @@
+{
+  "name": "FindIt AI",
+  "description": "Intelligent AI-powered lost and found platform with multimodal matching, private ownership verification, agentic workflow, and coordinated recovery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
