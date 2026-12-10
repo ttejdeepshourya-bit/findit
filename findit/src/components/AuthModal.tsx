@@ -8,7 +8,6 @@ import {
   requestPasswordReset,
   signupWithEmail,
 } from '../lib/api';
-import { firebaseProjectId, signInWithGooglePopup } from '../lib/firebase';
 import { buildGoogleAuthHelp } from '../lib/googleAuth';
 import type { UserProfile } from '../types/domain';
 
@@ -89,7 +88,10 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
     setErrorSteps([]);
     setInfo(null);
     setGoogleLoading(true);
+    let projectIdForHelp: string | undefined;
     try {
+      const { firebaseProjectId, signInWithGooglePopup } = await import('../lib/firebase');
+      projectIdForHelp = firebaseProjectId;
       const idToken = await signInWithGooglePopup();
       const res = await loginWithGoogle(idToken);
       onAuthenticated(res.user);
@@ -97,7 +99,7 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
     } catch (err) {
       const help = buildGoogleAuthHelp(err, {
         hostname: typeof window !== 'undefined' ? window.location.hostname : undefined,
-        projectId: firebaseProjectId,
+        projectId: projectIdForHelp,
       });
       setError(help.message);
       setErrorSteps(help.steps);

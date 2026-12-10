@@ -1,11 +1,20 @@
-import { useEffect, useState } from 'react';
-import { AdminDashboard } from './components/AdminDashboard';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
-import { BrowseCatalog } from './components/BrowseCatalog';
 import { LandingPage } from './components/LandingPage';
 import { Navbar, type AppRoute } from './components/Navbar';
-import { ReportForm } from './components/ReportForm';
-import { UserDashboard } from './components/UserDashboard';
+
+const AdminDashboard = lazy(() =>
+  import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })),
+);
+const BrowseCatalog = lazy(() =>
+  import('./components/BrowseCatalog').then((m) => ({ default: m.BrowseCatalog })),
+);
+const ReportForm = lazy(() =>
+  import('./components/ReportForm').then((m) => ({ default: m.ReportForm })),
+);
+const UserDashboard = lazy(() =>
+  import('./components/UserDashboard').then((m) => ({ default: m.UserDashboard })),
+);
 import {
   fetchCurrentUser,
   fetchPublicStats,
@@ -13,7 +22,6 @@ import {
   logoutSession,
   type RecentRecoveryItem,
 } from './lib/api';
-import { signOutFirebase } from './lib/firebase';
 import {
   DEFAULT_MATCHING_WEIGHTS,
   type MatchingWeights,
@@ -81,7 +89,10 @@ export default function App() {
   };
 
   const handleLogout = async () => {
-    await Promise.all([logoutSession(), signOutFirebase()]);
+    await Promise.all([
+      logoutSession(),
+      import('./lib/firebase').then((m) => m.signOutFirebase()).catch(() => {}),
+    ]);
     setUser(null);
     setUnreadCount(0);
     if (route === 'admin') {
@@ -101,48 +112,56 @@ export default function App() {
       />
 
       <div className="flex-1">
-        {route === 'landing' && (
-          <LandingPage
-            stats={stats}
-            recentRecoveries={recentRecoveries}
-            weights={weights}
-            onNavigate={handleNavigate}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 text-center text-sm text-slate-500">
+              Loading workspace...
+            </div>
+          }
+        >
+          {route === 'landing' && (
+            <LandingPage
+              stats={stats}
+              recentRecoveries={recentRecoveries}
+              weights={weights}
+              onNavigate={handleNavigate}
+            />
+          )}
 
-        {route === 'browse' && <BrowseCatalog onNavigate={handleNavigate} />}
+          {route === 'browse' && <BrowseCatalog onNavigate={handleNavigate} />}
 
-        {route === 'report-lost' && (
-          <ReportForm
-            mode="lost"
-            user={user}
-            onOpenAuth={() => setAuthOpen(true)}
-            onNavigate={handleNavigate}
-          />
-        )}
+          {route === 'report-lost' && (
+            <ReportForm
+              mode="lost"
+              user={user}
+              onOpenAuth={() => setAuthOpen(true)}
+              onNavigate={handleNavigate}
+            />
+          )}
 
-        {route === 'report-found' && (
-          <ReportForm
-            mode="found"
-            user={user}
-            onOpenAuth={() => setAuthOpen(true)}
-            onNavigate={handleNavigate}
-          />
-        )}
+          {route === 'report-found' && (
+            <ReportForm
+              mode="found"
+              user={user}
+              onOpenAuth={() => setAuthOpen(true)}
+              onNavigate={handleNavigate}
+            />
+          )}
 
-        {route === 'dashboard' && (
-          <UserDashboard
-            user={user}
-            onOpenAuth={() => setAuthOpen(true)}
-            onNavigate={handleNavigate}
-            onUserUpdated={setUser}
-            onUnreadCountChange={setUnreadCount}
-          />
-        )}
+          {route === 'dashboard' && (
+            <UserDashboard
+              user={user}
+              onOpenAuth={() => setAuthOpen(true)}
+              onNavigate={handleNavigate}
+              onUserUpdated={setUser}
+              onUnreadCountChange={setUnreadCount}
+            />
+          )}
 
-        {route === 'admin' && (
-          <AdminDashboard user={user} onWeightsUpdated={setWeights} />
-        )}
+          {route === 'admin' && (
+            <AdminDashboard user={user} onWeightsUpdated={setWeights} />
+          )}
+        </Suspense>
       </div>
 
       <AuthModal
