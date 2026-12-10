@@ -2,14 +2,15 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/**/*.ts": {
+      "includeFiles": "{server/**,src/lib/**,src/types/**,firebase-applet-config.json}"
+    }
+  },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api/index"
-    },
-    {
       "source": "/uploads/(.*)",
-      "destination": "/api/index"
+      "destination": "/api/uploads/$1"
     },
     {
       "source": "/((?!api/|uploads/|assets/|src/).*)",

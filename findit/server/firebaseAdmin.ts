@@ -1,6 +1,6 @@
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
-import firebaseConfig from '../firebase-applet-config.json';
+import firebaseConfig from '../firebase-applet-config.json' with { type: 'json' };
 
 function isConfiguredProjectId(projectId: string | undefined): projectId is string {
   return Boolean(projectId && !projectId.startsWith('remixed-'));

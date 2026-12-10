@@ -89,7 +89,7 @@ npm run build
 ## Deployment
 
 - **Vercel Full-Stack Deployment (Recommended for Hackathon Hosting)**:
-  1. Deploy with the included `vercel.json` and `api/index.ts` (routes `/api/*` and `/uploads/*` to Express serverless while serving `dist/` for the SPA; `engines.node` is set to `22.x`).
+  1. Deploy with the included `vercel.json` and `api/[...route].ts` (routes `/api/*` and `/uploads/*` to Express serverless while serving `dist/` for the SPA; `engines.node` is set to `22.x`).
   2. In **Vercel Project Settings → Environment Variables**, set `SESSION_SECRET` (at least 16 random characters) and optionally `GEMINI_API_KEY`.
   3. In **Firebase Console → Project (`gen-lang-client-0818777958`) → Authentication → Settings → Authorized domains**, click **Add domain** and add your deployed Vercel hostname (e.g. `your-app.vercel.app`) so **Sign in with Google** is permitted on your live URL.
 - **Full-Stack Node Deployment**: Run `npm run build` followed by `npm start` (`tsx server.ts` serving `dist/` and `/api/*` on port 3000).

@@ -156,7 +156,7 @@ export function buildGoogleAuthHelp(
       code: code || 'API_UNREACHABLE',
       message: `Google popup completed, but the backend verification route (/api/auth/google) returned 404 on "${host}".`,
       steps: [
-        'Redeploy to Vercel with vercel.json and api/index.ts included so /api/* routes run as serverless functions.',
+        'Redeploy to Vercel from the project root containing vercel.json and api/[...route].ts (or set VITE_API_BASE_URL to your backend URL).',
         'In Vercel Project Settings → Environment Variables, set SESSION_SECRET (min 16 chars) and Node.js 22.x.',
       ],
     };

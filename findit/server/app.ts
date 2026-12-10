@@ -529,7 +529,7 @@ export function createApiApp(): Express {
     }
   });
 
-  app.get('/uploads/:filename', (req, res) => {
+  app.get(['/uploads/:filename', '/api/uploads/:filename'], (req, res) => {
     const safeName = path.basename(String(req.params.filename ?? ''));
     const resolved = path.resolve(uploadsDirectory, safeName);
     if (!resolved.startsWith(uploadsDirectory + path.sep) || !fs.existsSync(resolved)) {
