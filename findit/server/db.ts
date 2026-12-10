@@ -1,10 +1,25 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import crypto from 'node:crypto';
 import { DEFAULT_MATCHING_WEIGHTS, type MatchingWeights } from '../src/types/domain.ts';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+function resolveDataDir(): string {
+  if (process.env.VERCEL === '1' || process.env.VERCEL === 'true') {
+    return path.join(os.tmpdir(), 'findit-data');
+  }
+  const localDir = path.resolve(process.cwd(), 'data');
+  try {
+    fs.mkdirSync(localDir, { recursive: true });
+    fs.accessSync(localDir, fs.constants.W_OK);
+    return localDir;
+  } catch {
+    return path.join(os.tmpdir(), 'findit-data');
+  }
+}
+
+const DATA_DIR = resolveDataDir();
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const DB_PATH = path.join(DATA_DIR, 'findit.db');
 

@@ -5,6 +5,17 @@ export interface GoogleTokenClaimsInput {
   name?: string | null;
 }
 
+export interface GoogleAuthErrorContext {
+  hostname?: string;
+  projectId?: string;
+}
+
+export interface GoogleAuthHelp {
+  message: string;
+  code?: string;
+  steps: string[];
+}
+
 export function deriveDisplayNameFromGoogle(
   name?: string | null,
   email?: string | null,
@@ -70,27 +81,111 @@ export function validateGoogleClaims(claims: GoogleTokenClaimsInput): {
   };
 }
 
-export function formatGoogleAuthError(err: unknown): string {
+export function buildGoogleAuthHelp(
+  err: unknown,
+  context: GoogleAuthErrorContext = {},
+): GoogleAuthHelp {
   const code =
     typeof err === 'object' && err !== null && 'code' in err
       ? String((err as { code?: unknown }).code ?? '')
       : '';
+  const status =
+    typeof err === 'object' && err !== null && 'status' in err
+      ? Number((err as { status?: unknown }).status ?? 0)
+      : 0;
   const msg = err instanceof Error ? err.message : String(err ?? '');
 
-  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-    return 'Google Sign-In window was closed before completing sign-in.';
+  const host =
+    context.hostname?.trim() ||
+    (typeof window !== 'undefined' && window.location?.hostname
+      ? window.location.hostname
+      : 'your-app.vercel.app');
+  const projectId = context.projectId?.trim() || 'your-firebase-project';
+
+  if (code === 'auth/unauthorized-domain' || msg.includes('auth/unauthorized-domain')) {
+    return {
+      code: 'auth/unauthorized-domain',
+      message: `Google Sign-In is blocked because "${host}" is not listed in Firebase Authorized Domains.`,
+      steps: [
+        `Open Firebase Console (Project: ${projectId}) → Authentication → Settings → Authorized domains.`,
+        `Click "Add domain" and add: ${host}`,
+        'Save changes, refresh this page, and click Sign in with Google again.',
+      ],
+    };
   }
+
+  if (code === 'auth/operation-not-allowed' || msg.includes('auth/operation-not-allowed')) {
+    return {
+      code: 'auth/operation-not-allowed',
+      message: `Google Sign-In provider is disabled in Firebase Authentication (${projectId}).`,
+      steps: [
+        `Open Firebase Console (Project: ${projectId}) → Authentication → Sign-in method.`,
+        'Enable the Google sign-in provider, set a support email, and click Save.',
+      ],
+    };
+  }
+
   if (code === 'auth/popup-blocked') {
-    return 'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.';
+    return {
+      code,
+      message: 'Sign-in popup was blocked by your browser.',
+      steps: [
+        `Allow popups for "${host}" in your browser address bar, then retry Sign in with Google.`,
+      ],
+    };
   }
+
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return {
+      code,
+      message: 'Google Sign-In window was closed before completing sign-in.',
+      steps: [],
+    };
+  }
+
   if (code === 'auth/network-request-failed') {
-    return 'Network error while connecting to Google Sign-In. Check your connection and try again.';
+    return {
+      code,
+      message: 'Network error while connecting to Google Sign-In. Check your connection and try again.',
+      steps: [],
+    };
   }
-  if (code === 'auth/unauthorized-domain') {
-    return 'This domain is not authorized for Google Sign-In.';
+
+  if (code === 'API_UNREACHABLE' || status === 404) {
+    return {
+      code: code || 'API_UNREACHABLE',
+      message: `Google popup completed, but the backend verification route (/api/auth/google) returned 404 on "${host}".`,
+      steps: [
+        'Redeploy to Vercel with vercel.json and api/index.ts included so /api/* routes run as serverless functions.',
+        'In Vercel Project Settings → Environment Variables, set SESSION_SECRET (min 16 chars) and Node.js 22.x.',
+      ],
+    };
   }
+
+  if (code.startsWith('auth/')) {
+    return {
+      code,
+      message: `Google Sign-In failed (${code}) on "${host}".`,
+      steps: [
+        `Verify Firebase Console (Project: ${projectId}) has "${host}" under Authorized domains and Google enabled under Sign-in method.`,
+      ],
+    };
+  }
+
   if (msg && !msg.includes('Firebase:')) {
-    return msg;
+    return { code: code || undefined, message: msg, steps: [] };
   }
-  return 'Unable to complete Google Sign-In right now. Please try again.';
+
+  return {
+    code: code || undefined,
+    message: 'Unable to complete Google Sign-In right now. Please try again.',
+    steps: [],
+  };
+}
+
+export function formatGoogleAuthError(
+  err: unknown,
+  context: GoogleAuthErrorContext = {},
+): string {
+  return buildGoogleAuthHelp(err, context).message;
 }

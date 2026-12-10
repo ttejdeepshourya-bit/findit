@@ -14,6 +14,7 @@ function getFirebaseAuthInstance(): Auth {
 }
 
 export const firebaseAuth = getFirebaseAuthInstance();
+export const firebaseProjectId = firebaseConfig.projectId;
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({

@@ -8,8 +8,8 @@ import {
   requestPasswordReset,
   signupWithEmail,
 } from '../lib/api';
-import { signInWithGooglePopup } from '../lib/firebase';
-import { formatGoogleAuthError } from '../lib/googleAuth';
+import { firebaseProjectId, signInWithGooglePopup } from '../lib/firebase';
+import { buildGoogleAuthHelp } from '../lib/googleAuth';
 import type { UserProfile } from '../types/domain';
 
 interface AuthModalProps {
@@ -32,12 +32,14 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorSteps, setErrorSteps] = useState<string[]>([]);
   const [info, setInfo] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
       setTab('login');
       setError(null);
+      setErrorSteps([]);
       setInfo(null);
     }
   }, [open]);
@@ -47,6 +49,7 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setErrorSteps([]);
     setInfo(null);
     setLoading(true);
 
@@ -83,6 +86,7 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
 
   const handleGoogleSignIn = async () => {
     setError(null);
+    setErrorSteps([]);
     setInfo(null);
     setGoogleLoading(true);
     try {
@@ -91,7 +95,12 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
       onAuthenticated(res.user);
       onClose();
     } catch (err) {
-      setError(formatGoogleAuthError(err));
+      const help = buildGoogleAuthHelp(err, {
+        hostname: typeof window !== 'undefined' ? window.location.hostname : undefined,
+        projectId: firebaseProjectId,
+      });
+      setError(help.message);
+      setErrorSteps(help.steps);
     } finally {
       setGoogleLoading(false);
     }
@@ -187,8 +196,15 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
           </div>
 
           {error && (
-            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700" role="alert">
-              {error}
+            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 space-y-1.5" role="alert">
+              <p className="font-medium">{error}</p>
+              {errorSteps.length > 0 && (
+                <ol className="list-decimal list-inside space-y-1 text-[11px] text-red-700">
+                  {errorSteps.map((step, idx) => (
+                    <li key={idx}>{step}</li>
+                  ))}
+                </ol>
+              )}
             </div>
           )}
 

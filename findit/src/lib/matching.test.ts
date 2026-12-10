@@ -178,6 +178,7 @@ test('validateReportInput catches invalid fields and accepts valid input', () =>
 });
 
 import {
+  buildGoogleAuthHelp,
   deriveDisplayNameFromGoogle,
   formatGoogleAuthError,
   validateGoogleClaims,
@@ -214,4 +215,21 @@ test('formatGoogleAuthError returns friendly messages for popup closures and blo
     formatGoogleAuthError({ code: 'auth/popup-closed-by-user' }).includes('closed before completing'),
   );
   assert.ok(formatGoogleAuthError({ code: 'auth/popup-blocked' }).includes('blocked'));
+});
+
+test('buildGoogleAuthHelp provides exact Vercel hostname and Firebase steps for unauthorized-domain and 404', () => {
+  const domainHelp = buildGoogleAuthHelp(
+    { code: 'auth/unauthorized-domain' },
+    { hostname: 'findit-hackathon.vercel.app', projectId: 'gen-lang-client-0818777958' },
+  );
+  assert.ok(domainHelp.message.includes('findit-hackathon.vercel.app'));
+  assert.ok(domainHelp.steps.some((s) => s.includes('Authorized domains')));
+  assert.ok(domainHelp.steps.some((s) => s.includes('findit-hackathon.vercel.app')));
+
+  const api404Help = buildGoogleAuthHelp(
+    { code: 'API_UNREACHABLE', status: 404 },
+    { hostname: 'findit-hackathon.vercel.app' },
+  );
+  assert.ok(api404Help.message.includes('/api/auth/google'));
+  assert.ok(api404Help.steps.some((s) => s.includes('vercel.json')));
 });

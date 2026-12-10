@@ -14,6 +14,10 @@ import type {
   VerificationQuestion,
 } from '../types/domain';
 
+const API_BASE = (
+  (import.meta as { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL ?? ''
+).replace(/\/+$/, '');
+
 let inMemoryToken: string | null = null;
 
 export function setAuthToken(token: string | null): void {
@@ -29,11 +33,22 @@ async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
   if (typeof init.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  const res = await fetch(url, {
+  const targetUrl = API_BASE && url.startsWith('/') ? `${API_BASE}${url}` : url;
+  const res = await fetch(targetUrl, {
     ...init,
     headers,
     credentials: 'include',
   });
+  const contentType = res.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) {
+    await res.text().catch(() => '');
+    const err = new Error(
+      `API endpoint (${url}) returned HTTP ${res.status} without JSON. Ensure backend /api routes are deployed.`,
+    ) as Error & { status?: number; code?: string };
+    err.status = res.status;
+    err.code = 'API_UNREACHABLE';
+    throw err;
+  }
   const data = (await res.json().catch(() => ({}))) as T & {
     error?: string;
     fields?: Record<string, string>;
